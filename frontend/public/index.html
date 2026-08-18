@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Aplicação" />
+    <title>App</title>
+
+    <!--
+      Barra de carregamento inicial.
+
+      IMPORTANTE: este bloco DEFINE window.startProgress/window.finishProgress.
+      O src/index.js chama window.finishProgress() logo depois que o React
+      termina de montar a tela. Builds antigos faziam essa chamada SEM
+      verificar se a função existe — quando o index.html publicado não a
+      definia, a exceção "window.finishProgress is not a function" estourava
+      dentro da finalização da renderização do React e derrubava a montagem
+      inteira: resultado, TELA BRANCA sem nenhuma pista pro usuário.
+
+      Definir a função aqui elimina esse risco de vez, independentemente de o
+      build ter ou não a verificação. Como bônus, dá um retorno visual
+      enquanto o bundle carrega, em vez de tela em branco.
+    -->
+    <style>
+      #app-loading-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 3px;
+        width: 0;
+        background: linear-gradient(90deg, #4E93FF, #6366f1);
+        z-index: 999999;
+        transition: width 0.25s ease, opacity 0.4s ease;
+        pointer-events: none;
+      }
+      #app-loading-spinner {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        z-index: 999998;
+        transition: opacity 0.3s ease;
+      }
+      @media (prefers-color-scheme: dark) {
+        #app-loading-spinner { background: #111b21; }
+      }
+      #app-loading-spinner .ring {
+        width: 44px;
+        height: 44px;
+        border: 3px solid rgba(78, 147, 255, 0.25);
+        border-top-color: #4E93FF;
+        border-radius: 50%;
+        animation: app-spin 0.8s linear infinite;
+      }
+      @keyframes app-spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <noscript>Você precisa habilitar JavaScript para executar este app.</noscript>
+
+    <div id="app-loading-spinner"><div class="ring"></div></div>
+    <div id="app-loading-bar"></div>
+
+    <script>
+      (function () {
+        var bar = document.getElementById("app-loading-bar");
+        var spinner = document.getElementById("app-loading-spinner");
+        var width = 0;
+        var timer = null;
+        var done = false;
+
+        function removeEl(el) {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }
+
+        window.startProgress = function () {
+          if (!bar || timer) return;
+          timer = setInterval(function () {
+            // Avança devagar e nunca chega a 100% sozinha — só o
+            // finishProgress fecha, pra barra não "mentir" que terminou.
+            width = Math.min(width + Math.random() * 8, 90);
+            bar.style.width = width + "%";
+          }, 300);
+        };
+
+        window.finishProgress = function () {
+          if (done) return;
+          done = true;
+          if (timer) { clearInterval(timer); timer = null; }
+          if (bar) {
+            bar.style.width = "100%";
+            bar.style.opacity = "0";
+            setTimeout(function () { removeEl(bar); }, 400);
+          }
+          if (spinner) {
+            spinner.style.opacity = "0";
+            setTimeout(function () { removeEl(spinner); }, 300);
+          }
+        };
+
+        window.startProgress();
+
+        // Rede de segurança: se o app quebrar antes de chamar finishProgress,
+        // o overlay some sozinho — assim o erro real fica visível na tela em
+        // vez de ficar escondido atrás de um spinner eterno.
+        setTimeout(function () { window.finishProgress(); }, 20000);
+      })();
+    </script>
+
+    <div id="root"></div>
+  </body>
+</html>
